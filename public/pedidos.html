@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Pedidos</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+    }
+
+    header {
+      background: #1e293b;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    input, select, button {
+      padding: 10px;
+      width: 100%;
+      margin: 8px 0;
+      font-size: 16px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #e5e7eb;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .volver {
+      background: #6b7280;
+    }
+
+    .volver:hover {
+      background: #4b5563;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Gestión de Pedidos</h1>
+  <p>Registro y visualización por zona</p>
+</header>
+
+<main>
+
+  <h3>Crear pedido</h3>
+  <form id="form">
+    <input type="text" id="cliente" placeholder="Cliente" required>
+    <input type="text" id="direccion" placeholder="Dirección" required>
+
+    <select id="zona" required>
+      <option value="">Selecciona zona</option>
+      <option value="norte">Norte</option>
+      <option value="sur">Sur</option>
+      <option value="este">Este</option>
+    </select>
+
+    <button type="submit">Crear Pedido</button>
+  </form>
+
+  <h3>Pedidos por zona</h3>
+  <select id="zonaConsulta" onchange="cargarPedidos()">
+    <option value="">Selecciona zona</option>
+    <option value="norte">Norte</option>
+    <option value="sur">Sur</option>
+    <option value="este">Este</option>
+  </select>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Cliente</th>
+        <th>Dirección</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="tablaPedidos"></tbody>
+  </table>
+
+  <div class="acciones">
+    <button class="volver" onclick="window.location.href='/dashboard.html'">
+      Volver al menú
+    </button>
+  </div>
+
+</main>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) window.location.href = '/';
+
+  const tabla = document.getElementById('tablaPedidos');
+
+  document.getElementById('form').addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const data = {
+      cliente: cliente.value,
+      direccion: direccion.value,
+      zona: zona.value
+    };
+
+    await fetch('/pedidos', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify(data)
+    });
+
+    e.target.reset();
+    cargarPedidos();
+  });
+
+  async function cargarPedidos() {
+  tabla.innerHTML = '';
+  const zona = document.getElementById('zonaConsulta').value;
+  if (!zona) return;
+
+  try {
+    const res = await fetch(`/pedidos?zona=${zona}`, {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+
+    console.log('Status:', res.status); // ver si hay 200 o error
+    const pedidos = await res.json();
+    console.log('Pedidos:', pedidos);  // ver si el array viene vacío o con datos
+
+    pedidos.forEach(p => {
+      tabla.innerHTML += `
+        <tr>
+          <td>${p._id}</td>
+          <td>${p.cliente}</td>
+          <td>${p.direccion}</td>
+          <td>${p.estado}</td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    console.error('Error al cargar pedidos:', err);
+  }
+}
+
+</script>
+
+</body>
+</html>

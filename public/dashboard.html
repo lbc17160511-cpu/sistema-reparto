@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel Principal - Sistema de Reparto</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #2c3e50, #3498db);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .dashboard-card {
+      background: #ffffff;
+      width: 500px;
+      padding: 40px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      text-align: center;
+    }
+
+    .dashboard-card h1 {
+      margin-bottom: 5px;
+      color: #2c3e50;
+    }
+
+    .dashboard-card p {
+      margin-bottom: 30px;
+      color: #666;
+    }
+
+    .menu {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 30px 0;
+    }
+
+    .menu li {
+      margin-bottom: 12px;
+    }
+
+    .menu a {
+      display: block;
+      padding: 12px;
+      background-color: #3498db;
+      color: #ffffff;
+      text-decoration: none;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .menu a:hover {
+      background-color: #2c81ba;
+    }
+
+    .logout-btn {
+      padding: 10px 20px;
+      background-color: #e74c3c;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .logout-btn:hover {
+      background-color: #c0392b;
+    }
+
+    .footer {
+      margin-top: 20px;
+      font-size: 12px;
+      color: #aaa;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="dashboard-card">
+    <h1>Sistema de Reparto</h1>
+    <p>Panel principal</p>
+
+    <ul class="menu">
+      <li><a href="/repartidores.html">Registro de Repartidores</a></li>
+      <li><a href="/pedidos.html">Gestión de Pedidos</a></li>
+      <li><a href="/asignacion.html">Asignación de Pedidos</a></li>
+      <li><a href="/reportes.html">Reportes de Entregas</a></li>
+    </ul>
+
+    <button class="logout-btn" onclick="cerrarSesion()">Cerrar sesión</button>
+
+    <div class="footer">
+      Base de Datos Distribuidas
+    </div>
+  </div>
+
+  <script>
+    // Obtener token desde la URL (primer login)
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+
+    if (token) {
+      localStorage.setItem('token', token);
+      window.history.replaceState({}, document.title, '/dashboard.html');
+    }
+
+    // Proteger acceso
+    if (!localStorage.getItem('token')) {
+      window.location.href = '/';
+    }
+
+    // Cerrar sesión
+    function cerrarSesion() {
+      localStorage.removeItem('token');
+      window.location.href = '/';
+    }
+  </script>
+
+</body>
+</html>

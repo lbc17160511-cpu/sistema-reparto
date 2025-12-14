@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Asignación de Pedidos</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #1e293b;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    main {
+      padding: 20px;
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    select, button {
+      padding: 10px;
+      margin: 10px 0;
+      width: 100%;
+      font-size: 16px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #e5e7eb;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .volver {
+      background: #6b7280;
+    }
+
+    .volver:hover {
+      background: #4b5563;
+    }
+
+    .mensaje {
+      margin-top: 15px;
+      background: #ecfeff;
+      padding: 10px;
+      border: 1px solid #67e8f9;
+      display: none;
+    }
+
+    .seleccionado {
+      background-color: #dbeafe;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Asignación de Pedidos</h1>
+  <p>Selecciona zona, pedido y repartidor</p>
+</header>
+
+<main>
+
+  <label>Zona</label>
+  <select id="zona" onchange="cargarDatos()">
+    <option value="">Selecciona una zona</option>
+    <option value="norte">Norte</option>
+    <option value="sur">Sur</option>
+    <option value="este">Este</option>
+  </select>
+
+  <h3>Pedidos pendientes</h3>
+  <table>
+    <thead>
+  <tr>
+    <th>ID</th>
+    <th>Cliente</th>
+    <th>Zona</th>
+    <th>Estado / Acción</th>
+  </tr>
+</thead>
+    <tbody id="tablaPedidos"></tbody>
+  </table>
+
+  <h3>Repartidores disponibles</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Seleccionar</th>
+      </tr>
+    </thead>
+    <tbody id="tablaRepartidores"></tbody>
+  </table>
+
+  <div class="acciones">
+    <button onclick="asignarPedido()">Asignar Pedido</button>
+    <button class="volver" onclick="window.location.href='/dashboard.html'">
+      Volver al menú
+    </button>
+  </div>
+
+  <div id="mensaje" class="mensaje"></div>
+
+</main>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) window.location.href = '/';
+
+  let pedidoSeleccionado = null;
+  let repartidorSeleccionado = null;
+
+  async function cargarDatos() {
+    const zona = document.getElementById('zona').value;
+    if (!zona) return;
+
+    pedidoSeleccionado = null;
+    repartidorSeleccionado = null;
+
+    await cargarPedidos(zona);
+    await cargarRepartidores(zona);
+  }
+
+
+async function cargarPedidos(zona) {
+  const res = await fetch(`/pedidos?zona=${zona}`, {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+
+  const pedidos = await res.json();
+  const tabla = document.getElementById('tablaPedidos');
+  tabla.innerHTML = '';
+
+  pedidos.forEach(p => {
+    let accion = '';
+
+    if (p.estado === 'pendiente') {
+      accion = `
+        <button onclick="seleccionarPedido('${p._id}')">
+          Seleccionar
+        </button>
+      `;
+    }
+
+    if (p.estado === 'asignado') {
+      accion = `
+        <button onclick="finalizarEntrega('${p._id}', '${zona}')">
+          Marcar como entregado
+        </button>
+      `;
+    }
+
+    tabla.innerHTML += `
+      <tr id="pedido-${p._id}">
+        <td>${p._id}</td>
+        <td>${p.cliente}</td>
+        <td>${p.zona}</td>
+        <td>${accion || p.estado}</td>
+      </tr>
+    `;
+  });
+}
+
+
+  function seleccionarPedido(id) {
+    pedidoSeleccionado = id;
+
+    document
+      .querySelectorAll('#tablaPedidos tr')
+      .forEach(tr => tr.classList.remove('seleccionado'));
+
+    document
+      .getElementById(`pedido-${id}`)
+      .classList.add('seleccionado');
+  }
+
+  async function cargarRepartidores(zona) {
+    const res = await fetch(`/repartidores/${zona}`, {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+
+    const repartidores = await res.json();
+    const tabla = document.getElementById('tablaRepartidores');
+    tabla.innerHTML = '';
+
+    repartidores.forEach(r => {
+      if (!r.activo) return;
+
+      tabla.innerHTML += `
+        <tr id="repartidor-${r._id}">
+          <td>${r._id}</td>
+          <td>${r.nombre}</td>
+          <td>
+            <button onclick="seleccionarRepartidor('${r._id}')">Elegir</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function seleccionarRepartidor(id) {
+    repartidorSeleccionado = id;
+
+    document
+      .querySelectorAll('#tablaRepartidores tr')
+      .forEach(tr => tr.classList.remove('seleccionado'));
+
+    document
+      .getElementById(`repartidor-${id}`)
+      .classList.add('seleccionado');
+  }
+
+  async function asignarPedido() {
+    if (!pedidoSeleccionado || !repartidorSeleccionado) {
+      alert('Selecciona un pedido y un repartidor');
+      return;
+    }
+
+    await fetch('/asignacion', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({
+        pedidoId: pedidoSeleccionado,
+        repartidorId: repartidorSeleccionado
+      })
+    });
+
+    const msg = document.getElementById('mensaje');
+    msg.style.display = 'block';
+    msg.textContent = 'Pedido asignado correctamente';
+
+    cargarDatos();
+  }
+
+
+  
+async function finalizarEntrega(id, zona) {
+  const res = await fetch(
+    `/entregas/${id}/entregar?zona=${zona}`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer ' + token
+      }
+    }
+  );
+
+  if (!res.ok) {
+    alert('Error al marcar como entregado');
+    return;
+  }
+
+  alert('Pedido entregado correctamente');
+  cargarDatos();
+}
+
+
+  
+</script>
+
+</body>
+</html>

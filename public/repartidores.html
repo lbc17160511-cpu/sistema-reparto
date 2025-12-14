@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Repartidores - Sistema de Reparto</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #2c3e50, #3498db);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .card {
+      background: #ffffff;
+      width: 700px;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 20px;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    input, select {
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      border-radius: 4px;
+    }
+
+    .btn-primary {
+      background-color: #3498db;
+      color: white;
+      grid-column: span 2;
+    }
+
+    .btn-primary:hover {
+      background-color: #2c81ba;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+
+    th {
+      background-color: #f4f6f7;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .btn-secondary {
+      background-color: #95a5a6;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background-color: #7f8c8d;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+    <h1>Registro de Repartidores</h1>
+
+    <!-- FORMULARIO -->
+    <form id="formRepartidor">
+      <input type="text" id="nombre" placeholder="Nombre" required>
+      <input type="text" id="telefono" placeholder="Teléfono" required>
+
+      <select id="zona" required>
+        <option value="">Seleccione zona</option>
+        <option value="norte">Norte</option>
+        <option value="sur">Sur</option>
+        <option value="este">Este</option>
+      </select>
+
+      <button class="btn-primary" type="submit">Guardar repartidor</button>
+    </form>
+
+
+    <select id="zonaConsulta" onchange="cargarRepartidores()">
+  <option value="">Ver repartidores por zona</option>
+  <option value="norte">Norte</option>
+  <option value="sur">Sur</option>
+  <option value="este">Este</option>
+</select>
+
+    <!-- TABLA -->
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Teléfono</th>
+          <th>Zona</th>
+          <th>Activo</th>
+        </tr>
+      </thead>
+      <tbody id="tablaRepartidores">
+      </tbody>
+    </table>
+
+    <div class="actions">
+      <button class="btn-secondary" onclick="volverMenu()">Volver al menú</button>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = '/';
+    }
+
+    const form = document.getElementById('formRepartidor');
+    const tabla = document.getElementById('tablaRepartidores');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const data = {
+        nombre: document.getElementById('nombre').value,
+        telefono: document.getElementById('telefono').value,
+        zona: document.getElementById('zona').value
+      };
+
+      await fetch('/repartidores', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify(data)
+      });
+
+      form.reset();
+      cargarRepartidores();
+    });
+
+    async function cargarRepartidores() {
+  tabla.innerHTML = '';
+
+  const zona = document.getElementById('zonaConsulta').value;
+  if (!zona) return;
+
+  const res = await fetch(`/repartidores/${zona}`, {
+    headers: {
+      'Authorization': 'Bearer ' + token
+    }
+  });
+
+  const repartidores = await res.json();
+
+  repartidores.forEach(r => {
+    const row = `
+      <tr>
+        <td>${r.nombre}</td>
+        <td>${r.telefono}</td>
+        <td>${r.zona}</td>
+        <td>${r.activo ? 'Sí' : 'No'}</td>
+      </tr>
+    `;
+    tabla.innerHTML += row;
+  });
+}
+
+    function volverMenu() {
+      window.location.href = '/dashboard.html';
+    }
+  </script>
+
+</body>
+</html>

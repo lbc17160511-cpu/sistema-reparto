@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reportes de Entregas</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+    }
+
+    header {
+      background: #1e293b;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    select, input, button {
+      padding: 10px;
+      margin: 6px 0;
+      width: 100%;
+      font-size: 16px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #e5e7eb;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .volver {
+      background: #6b7280;
+    }
+
+    .volver:hover {
+      background: #4b5563;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Reportes de Entregas</h1>
+  <p>Consultas por zona, repartidor y fecha</p>
+</header>
+
+<main>
+
+  <h3>Filtros</h3>
+
+  <select id="zona">
+    <option value="">Zona</option>
+    <option value="norte">Norte</option>
+    <option value="sur">Sur</option>
+    <option value="este">Este</option>
+  </select>
+
+  <input type="text" id="repartidor" placeholder="ID Repartidor (opcional)">
+  <input type="date" id="desde">
+  <input type="date" id="hasta">
+
+  <button onclick="consultar()">Consultar</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Pedido</th>
+        <th>Cliente</th>
+        <th>Repartidor</th>
+        <th>Zona</th>
+        <th>Fecha Entrega</th>
+      </tr>
+    </thead>
+    <tbody id="tabla"></tbody>
+  </table>
+
+  <div class="acciones">
+    <button class="volver" onclick="window.location.href='/dashboard.html'">
+      Volver al menú
+    </button>
+  </div>
+
+</main>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) window.location.href = '/';
+
+  const tabla = document.getElementById('tabla');
+
+  async function consultar() {
+    tabla.innerHTML = '';
+    const params = new URLSearchParams();
+
+    if (zona.value) params.append('zona', zona.value);
+    if (repartidor.value) params.append('repartidor', repartidor.value);
+    if (desde.value) params.append('desde', desde.value);
+    if (hasta.value) params.append('hasta', hasta.value);
+
+    const res = await fetch('/reportes/entregas?' + params.toString(), {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+
+    const datos = await res.json();
+
+    datos.forEach(r => {
+      tabla.innerHTML += `
+        <tr>
+          <td>${r._id}</td>
+          <td>${r.cliente}</td>
+          <td>${r.repartidor}</td>
+          <td>${r.zona}</td>
+          <td>${new Date(r.fechaEntrega).toLocaleDateString()}</td>
+        </tr>
+      `;
+    });
+  }
+</script>
+
+</body>
+</html>
